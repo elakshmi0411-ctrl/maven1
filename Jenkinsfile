@@ -1,41 +1,57 @@
 pipeline {
     agent any
 
+    triggers {
+        githubPush()
+    }
+
+    tools {
+        jdk 'jdk25'
+        maven 'maven3'
+    }
+
     stages {
-        stage('SCM Synchronization') {
+        stage('Checkout') {
             steps {
-                echo '📥 Pulling latest code changes from Git repository...'
-                checkout scm
+                git branch: 'main',
+                    url: 'https://github.com/elakshmi0411-ctrl/maven1'
             }
         }
 
-        stage('Static Verification') {
+        stage('Build') {
             steps {
-                echo '🔍 Checking Maven project layout rules...'
-                bat 'mvn validate'
+                bat 'mvn clean compile'
             }
         }
 
-        stage('Compilation & Automated Testing') {
+        stage('Unit Tests') {
             steps {
-                echo '⚙️ Compiling class layers and verifying test logic stability...'
-                bat 'mvn clean package'
+                bat 'mvn test'
             }
-            post {
-                always {
-                    echo '📊 Publishing Unit Test trends to Jenkins Dashboard...'
-                    junit '**/target/surefire-reports/*.xml'
-                }
+        }
+
+        stage('Package') {
+            steps {
+                bat 'mvn package'
             }
         }
     }
 
     post {
         success {
-            echo '✅ CI Pipeline completed flawlessly! Code stability confirmed.'
+            echo 'CI pipeline completed successfully.'
         }
+
         failure {
-            echo '❌ CI Pipeline broken. Check console logs for build failures or breaking test regressions.'
+            echo 'CI pipeline failed. Check console Output.'
+        }
+
+        always {
+            junit testResults: 'target/surefire-reports/*.xml',
+                allowEmptyResults: true
+
+            archiveArtifacts artifacts: 'target/*.jar',
+                allowEmptyArchive: true
         }
     }
 }
